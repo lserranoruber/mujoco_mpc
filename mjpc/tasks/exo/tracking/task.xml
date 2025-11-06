@@ -1,0 +1,95 @@
+<mujoco model="Exo Track">
+  <include file="../../common.xml"/>
+
+  <size memory="200K"/>
+
+  <custom>
+    <text name="task_transition" data="Walk" />
+    <numeric name="agent_planner" data="2" />
+    <numeric name="agent_horizon" data="0.5" />
+    <numeric name="agent_timestep" data="0.015" />
+    <numeric name="sampling_trajectories" data="32" />
+  </custom>
+
+  <default>
+    <default class="mocap_site">
+      <site type="sphere" size="0.02" rgba="0 0 1 1" group="3"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <body name="mocap[backpack]" mocap="true">
+      <site name="mocap[backpack]" class="mocap_site"/>
+    </body>
+    <body name="mocap[pos_L_HFE]" mocap="true">
+      <site name="mocap[pos_L_HFE]" class="mocap_site"/>
+    </body>
+    <!-- <body name="mocap[pos_R_HFE]" mocap="true">
+      <site name="mocap[pos_R_HFE]" class="mocap_site"/>
+    </body>
+    <body name="mocap[pos_L_KFE]" mocap="true">
+      <site name="mocap[pos_L_KFE]" class="mocap_site"/>
+    </body>
+    <body name="mocap[pos_R_KFE]" mocap="true">
+      <site name="mocap[pos_R_KFE]" class="mocap_site"/>
+    </body>
+    <body name="mocap[pos_L_foot]" mocap="true">
+      <site name="mocap[pos_L_foot]" class="mocap_site"/>
+    </body>
+    <body name="mocap[pos_R_foot]" mocap="true">
+      <site name="mocap[pos_R_foot]" class="mocap_site"/>
+    </body> -->
+    <!-- ========== foot block ============ -->
+    <geom name="block" size="0.12 0.5 0.2" type="box" pos="-1 0 0" rgba="1 0 0 1" conaffinity='15' condim='6' solref='0.000002 1' solimp='0.99 0.999 0.000001' friction='3 0.005 0.0001'/>
+  </worldbody>
+
+  <sensor>
+  <!-- User sensors (Joint Vel. and Control) are defined in the model file -->
+    <!-- <user name="ResidualName" dim="N" user="type weight lower upper cutoff" /> -->
+    <!-- ========== USER SENSORS (MUST BE FIRST) ========== -->
+    
+    <!-- Joint velocities: 10 dims (nv-6 for exo) -->
+    <user name="JointVel" dim="2" user="0 0.0 0.0 1.0 0.0" />
+    
+    <!-- Control: 6 dims (nu for exo) -->
+    <user name="Control" dim="6" user="0 0.0 0.0 1.0 0.0" />
+    
+    <!-- Average position: 3 dims -->
+    <user name="Pos[avg]" dim="3" user="6 0.0 0.0 100.0 0.1" />
+    
+    <!-- Residual 3: Individual body positions: 6 dims (2 bodies × 3) -->
+    <user name="Pos[bodies]" dim="6" user="6 30.0 0.0 100.0 0.1" />
+    
+    <!-- Residual 4: Body velocities: 6 dims (2 bodies × 3) -->
+    <user name="Vel[bodies]" dim="6" user="6 0.0 0.0 100.0 0.1" />
+    
+    <!-- Individual body positions: 3 dims each -->
+    <user name="Pos[backpack]" dim="3" user="6 30.0 0.0 100.0 0.1" />
+    <user name="Pos[pos_L_HFE]" dim="3" user="6 30.0 0.0 100.0 0.1" />
+    
+    <!-- Body velocities: 3 dims each -->
+    <user name="Vel[backpack]" dim="3" user="6 0.0 0.0 100.0 0.1" />
+    <user name="Vel[pos_L_HFE]" dim="3" user="6 0.0 0.0 100.0 0.1" />
+
+    <!-- Tracking positions (framepos sensors must exist) -->
+    <framepos name="tracking_pos[backpack]" objtype="body" objname="backpack" />
+    <framepos name="tracking_pos[pos_L_HFE]" objtype="site" objname="pos_L_HFE" />
+    <!-- <framepos name="tracking_pos[pos_R_HFE]" objtype="site" objname="pos_R_HFE" />
+    <framepos name="tracking_pos[pos_L_KFE]" objtype="site" objname="pos_L_KFE" />
+    <framepos name="tracking_pos[pos_R_KFE]" objtype="site" objname="pos_R_KFE" />
+    <framepos name="tracking_pos[pos_L_foot]" objtype="site" objname="pos_L_foot" />
+    <framepos name="tracking_pos[pos_R_foot]" objtype="site" objname="pos_R_foot" /> -->
+
+    <framelinvel name="tracking_linvel[backpack]" objtype="body" objname="backpack" />
+    <framelinvel name="tracking_linvel[pos_L_HFE]" objtype="site" objname="pos_L_HFE" />
+    <!-- <framelinvel name="tracking_linvel[pos_R_HFE]" objtype="site" objname="pos_R_HFE" />
+    <framelinvel name="tracking_linvel[pos_L_KFE]" objtype="site" objname="pos_L_KFE" />
+    <framelinvel name="tracking_linvel[pos_R_KFE]" objtype="site" objname="pos_R_KFE" />
+    <framelinvel name="tracking_linvel[pos_L_foot]" objtype="site" objname="pos_L_foot" />
+    <framelinvel name="tracking_linvel[pos_R_foot]" objtype="site" objname="pos_R_foot" /> -->
+  </sensor>
+
+  <include file="./keyframes/leg_up.xml" />
+  <include file="../exo.xml" />
+
+</mujoco>

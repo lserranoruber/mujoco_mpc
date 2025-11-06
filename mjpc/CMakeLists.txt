@@ -48,6 +48,8 @@ add_library(
   tasks/bimanual/reorient/reorient.h
   tasks/cartpole/cartpole.cc
   tasks/cartpole/cartpole.h
+  tasks/exo/tracking/tracking.cc  #exo
+  tasks/exo/tracking/tracking.h   #exo
   tasks/fingers/fingers.cc
   tasks/fingers/fingers.h
   tasks/humanoid/interact/interact.cc
