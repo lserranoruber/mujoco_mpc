@@ -15,30 +15,30 @@
 
 namespace {
 // compute interpolation between mocap frames
-std::tuple<int, int, double, double> ComputeInterpolationValues(double index,
-                                                                int max_index) {
-  int index_0 = std::floor(std::clamp(index, 0.0, (double)max_index));
-  int index_1 = std::min(index_0 + 1, max_index);
+// std::tuple<int, int, double, double> ComputeInterpolationValues(double index,
+//                                                                 int max_index) {
+//   int index_0 = std::floor(std::clamp(index, 0.0, (double)max_index));
+//   int index_1 = std::min(index_0 + 1, max_index);
 
-  double weight_1 = std::clamp(index, 0.0, (double)max_index) - index_0;
-  double weight_0 = 1.0 - weight_1;
+//   double weight_1 = std::clamp(index, 0.0, (double)max_index) - index_0;
+//   double weight_0 = 1.0 - weight_1;
 
-  return {index_0, index_1, weight_0, weight_1};
-}
+//   return {index_0, index_1, weight_0, weight_1};
+// }
 
 // Hardcoded fps for keyframes (reuse same constant as humanoid tasks)
 constexpr double kFps = 30.0;
 
-// Names of exo bodies/sites to track (must match names in exo.xml)
-const std::array<std::string, 2> body_names = {
-    "backpack",
-    "pos_L_HFE",  // hip/front upper leg site
-    // "pos_R_HFE",
-    // "pos_L_KFE",
-    // "pos_R_KFE",
-    // "pos_L_foot",
-    // "pos_R_foot",
-};
+// // Names of exo bodies/sites to track (must match names in exo.xml)
+// const std::array<std::string, 2> body_names = {
+//     "backpack",
+//     "pos_L_HFE",  // hip/front upper leg site
+//     // "pos_R_HFE",
+//     // "pos_L_KFE",
+//     // "pos_R_KFE",
+//     // "pos_L_foot",
+//     // "pos_R_foot",
+// };
 
 }  // namespace
 
@@ -51,189 +51,122 @@ Tracking::~Tracking() = default;
 Tracking::ResidualFn::~ResidualFn() = default;
 
 void Tracking::ResidualFn::Residual(const mjModel *model, const mjData *data,
-                                    double *residual) const {
-
+                                    double *residual) const {  
   // ------ get mocap frames ------ //
   // get motion indices based on model keyframes (single motion)
-  double current_index = (data->time - reference_time_) * kFps;
-  int last_key_index = 0;
-  if (model->nkey > 0) last_key_index = model->nkey - 1;
+  // double current_index = data->time * kFps;
+  // std::cout << "frame: " << current_index << std::endl;
+  // int prev_key_index = 0;
+  // if (model->nkey > 0){
+  //   prev_key_index = model->nkey - 1;
+  // }
+
+
+  // Clamp to last keyframe (don't loop, just hold)
+  // int last_key_index = model->nkey - 1;
+  // if (current_index > last_key_index) {
+  //   current_index = last_key_index;
+  // }
+
+  // // Loop: when reaching end, wrap back to beginning
+  // int last_key_index = model->nkey - 1;
+  // current_index = fmod(current_index, last_key_index);
+
+  // std::cout << "current_index: " << current_index << std::endl;
+  // // std::cout << "current time: " << data->time << std::endl;
+  // // std::cout << "reference_time: " << reference_time_ << std::endl;
+  // std::cout << "last key index: " << last_key_index << std::endl;
+
+  // int last_key_time = model->key_time[model->nkey];
+  // float ref_time = fmod(data->time, last_key_time);
 
   // Positions:
   // We interpolate linearly between two consecutive key frames in order to
   // provide smoother signal for tracking.
   int key_index_0, key_index_1;
   double weight_0, weight_1;
-  std::tie(key_index_0, key_index_1, weight_0, weight_1) =
-      ComputeInterpolationValues(current_index, last_key_index);
+  // std::tie(key_index_0, key_index_1, weight_0, weight_1) =
+  //     ComputeInterpolationValues(current_index, prev_key_index);
+
+  //interpolate over key TIMES
+  for (int i=0; i<model->nkey - 1; i++) {
+    double time_0 = model->key_time[i];
+    double time_1 = model->key_time[i+1];
+
+    if (data->time >= time_0 && data->time <= time_1) {
+      key_index_0 = i;
+      key_index_1 = i + 1;
+
+      // Linear interpolation weight. 
+      //more importance to one side or the other depending on how close you are to it
+      double duration = time_1 - time_0;
+      if (duration > 1e-6) {
+        weight_1 = (data->time - time_0) / duration;
+        weight_0 = 1.0 - weight_1;
+      }
+      break;
+    }
+  }
+
+  // If past last keyframe, clamp to last
+  if (data->time > model->key_time[model->nkey - 1]) {
+    key_index_0 = model->nkey - 1;
+    key_index_1 = model->nkey - 1;
+    weight_0 = 1.0;
+    weight_1 = 0.0;
+  }
+
+  // std::tie(key_index_0, key_index_1, weight_0, weight_1);
+      // std::cout << "key_index_0: " << key_index_0 << std::endl;
+      // std::cout << "key_index_1: " << key_index_1 << std::endl;
+      // std::cout << "weight_0: " << weight_0 << std::endl;
+      // std::cout << "weight_1: " << weight_1 << std::endl;
 
   // ----- residual ----- //
   int counter = 0;
 
-  // ----- joint velocity ----- //
-  if (model->nv > 6) {
-    mju_copy(residual + counter, data->qvel + 6, model->nv - 6);
-    counter += model->nv - 6;
+  // ----- joint position tracking ------ //
+  double target_qpos[10];
+  // // std::cout << "nv: " << model->nv << std::endl; //10 degrees of freedom
+  // // std::cout << "nq: " << model->nv << std::endl; //10 generalized coordinates
+
+
+  // // Compute target joint positions by interpolating between keyframes
+  for (int i = 0; i < 10; i++) {
+    // std::cout << i << std::endl;
+    target_qpos[i] = weight_0 * model->key_qpos[key_index_0 * model->nq + i] +
+                     weight_1 * model->key_qpos[key_index_1 * model->nq + i];
+
   }
+  // std::cout << "key_qpos: " << model->key_qpos[key_index_0 * model->nq + 9] << std::endl;
+  // std::cout << "target_qpos: " << std::endl;
+  // for(double& q : target_qpos) {
+  //   std::cout << "qpos: " << q << std::endl;
+  // } 
 
-  // ----- action ----- //
-  mju_copy(&residual[counter], data->ctrl, model->nu);
-  counter += model->nu;
+  // mju_copy(&residual[counter], target_qpos_err, model->nv);
+  // mju_copy(residual + counter, data->qpos, model->nv);
+  //mju_sub expects a pointer, so we are giving it the pointer and adding `counter` to point the pointer to the memory address of the current place where it needs to change data? 
+  // mju_sub(residual + counter, target_qpos, data->qpos, model->nv)
+  mju_sub(residual + counter, target_qpos, data->qpos, model->nv);
+  counter += model->nv;
+  // std::cout << "residual: " << &residual << std::endl;
 
-  // ----- position ----- //
-  // helper to compute interpolated mocap/body positions from key frames
-  auto get_body_mpos = [&](const std::string &body_name, double result[3]) {
-    std::string mocap_body_name = "mocap[" + body_name + "]";
-    int mocap_body_id = mj_name2id(model, mjOBJ_BODY, mocap_body_name.c_str());
-    assert(0 <= mocap_body_id);
-    int body_mocapid = model->body_mocapid[mocap_body_id];
-    assert(0 <= body_mocapid);
-
-    // current frame
-    mju_scl3(
-        result,
-        model->key_mpos + model->nmocap * 3 * key_index_0 + 3 * body_mocapid,
-        weight_0);
-
-    // next frame
-    mju_addToScl3(
-        result,
-        model->key_mpos + model->nmocap * 3 * key_index_1 + 3 * body_mocapid,
-        weight_1);
-  };
-
-  auto get_body_sensor_pos = [&](const std::string &body_name, double result[3]) {
-    std::string pos_sensor_name = "tracking_pos[" + body_name + "]";
-    double *sensor_pos = SensorByName(model, data, pos_sensor_name.c_str());
-    // if (sensor_pos == nullptr) {
-    //   result[0] = result[1] = result[2] = 0.0;
-    // } else {
-      mju_copy3(result, sensor_pos);
-    // }
-  };
-
-  // compute marker and sensor averages
-  double avg_mpos[3] = {0};
-  double avg_sensor_pos[3] = {0};
-  int num_body = 0;
-  for (const auto &body_name : body_names) {
-    double body_mpos[3];
-    double body_sensor_pos[3];
-    get_body_mpos(body_name, body_mpos);
-    mju_addTo3(avg_mpos, body_mpos);
-    get_body_sensor_pos(body_name, body_sensor_pos);
-    mju_addTo3(avg_sensor_pos, body_sensor_pos);
-    num_body++;
-  }
-  if (num_body > 0) {
-    mju_scl3(avg_mpos, avg_mpos, 1.0 / num_body);
-    mju_scl3(avg_sensor_pos, avg_sensor_pos, 1.0 / num_body);
-  }
-
-  // residual for averages
-  mju_sub3(&residual[counter], avg_mpos, avg_sensor_pos);
-  counter += 3;
-
-  // residual per body in body_names
-  for (const auto &body_name : body_names) {
-    double body_mpos[3];
-    get_body_mpos(body_name, body_mpos);
-
-    // current position
-    double body_sensor_pos[3];
-    get_body_sensor_pos(body_name, body_sensor_pos);
-
-    mju_subFrom3(body_mpos, avg_mpos);
-    mju_subFrom3(body_sensor_pos, avg_sensor_pos);
-
-    mju_sub3(&residual[counter], body_mpos, body_sensor_pos);
-
-    counter += 3;
-  }
-
-  // ----- velocity ----- //
-  for (const auto &body_name : body_names) {
-    std::string mocap_body_name = "mocap[" + body_name + "]";
-    std::string linvel_sensor_name = "tracking_linvel[" + body_name + "]";
-    int mocap_body_id = mj_name2id(model, mjOBJ_BODY, mocap_body_name.c_str());
-    assert(0 <= mocap_body_id);
-    int body_mocapid = model->body_mocapid[mocap_body_id];
-    assert(0 <= body_mocapid);
-
-    // compute finite-difference velocity
-    mju_copy3(
-        &residual[counter],
-        model->key_mpos + model->nmocap * 3 * key_index_1 + 3 * body_mocapid);
-    mju_subFrom3(
-        &residual[counter],
-        model->key_mpos + model->nmocap * 3 * key_index_0 + 3 * body_mocapid);
-    mju_scl3(&residual[counter], &residual[counter], kFps);
-
-    // subtract current velocity
-    double *sensor_linvel = SensorByName(model, data, linvel_sensor_name.c_str());
-    if (sensor_linvel == nullptr) {
-      // if missing, zero the residual component
-      residual[counter + 0] = 0.0;
-      residual[counter + 1] = 0.0;
-      residual[counter + 2] = 0.0;
-    } else {
-      mju_subFrom3(&residual[counter], sensor_linvel);
-    }
-
-    counter += 3;
-  }
 
   CheckSensorDim(model, counter);
 }
 
-// --------------------- Transition for exo task -------------------------
-//   Set `data->mocap_pos` based on `data->time` to move the mocap sites.
-//   Linearly interpolate between two consecutive key frames in order to
-//   provide smoother signal for tracking.
-// ----------------------------------------------------------------------
-void Tracking::TransitionLocked(mjModel *model, mjData *d) {
-  // if keyframes exist, ensure mocap positions are set to interpolated values
-  int last_key_index = 0;
-  if (model->nkey > 0) last_key_index = model->nkey - 1;
-
-  // check for motion switch and initialize reference time/state
-  if (model->nkey > 0) {
-    int start = 0;  // single motion assumed, starts at 0
-    if (residual_.current_mode_ != mode || d->time == 0.0) {
-      residual_.current_mode_ = mode;       // set motion id
-      residual_.reference_time_ = d->time;  // set reference time
-
-      // set initial state from first keyframe
-      mju_copy(d->qpos, model->key_qpos + model->nq * start, model->nq);
-      mju_copy(d->qvel, model->key_qvel + model->nv * start, model->nv);
-    }
-  } else {
-    // no keyframes, ensure reference time is set at start
-    if (d->time == 0.0) residual_.reference_time_ = d->time;
-  }
-
-  double current_index = (d->time - residual_.reference_time_) * kFps;
-  int key_index_0, key_index_1;
-  double weight_0, weight_1;
-  std::tie(key_index_0, key_index_1, weight_0, weight_1) =
-      ComputeInterpolationValues(current_index, last_key_index);
-
-  mj_markStack(d);
-
-  mjtNum *mocap_pos_0 = mj_stackAllocNum(d, 3 * model->nmocap);
-  mjtNum *mocap_pos_1 = mj_stackAllocNum(d, 3 * model->nmocap);
-
-  // Compute interpolated frame.
-  mju_scl(mocap_pos_0, model->key_mpos + model->nmocap * 3 * key_index_0,
-          weight_0, model->nmocap * 3);
-
-  mju_scl(mocap_pos_1, model->key_mpos + model->nmocap * 3 * key_index_1,
-          weight_1, model->nmocap * 3);
-
-  mju_copy(d->mocap_pos, mocap_pos_0, model->nmocap * 3);
-  mju_addTo(d->mocap_pos, mocap_pos_1, model->nmocap * 3);
-
-  mj_freeStack(d);
-}
+  //From mujoco docs:
+  //" The transition function is called at every step, 
+  // and is meant to allow the task specification to adapt 
+  // to the agent's behavior (e.g., moving the target whenever 
+  // the agent reaches it). This function should test whether a 
+  // transition condition is fulfilled, and at that event it should 
+  // mutate the task specification."
+  //https://github.com/google-deepmind/mujoco_mpc/blob/main/docs/OVERVIEW.md#task-transitions
+// void Tracking::TransitionLocked(mjModel* model, mjData* data) {
+//   int last_key_time = model->key_time[model->nkey];
+//   residual_.reference_time_ = fmod(data->time, last_key_time);
+// }
 
 }  // namespace mjpc::exo

@@ -1,10 +1,10 @@
 <mujoco model="Exo Track">
   <include file="../../common.xml"/>
 
-  <size memory="200K"/>
+  <size memory="400K"/>
 
   <custom>
-    <text name="task_transition" data="Walk" />
+    <!-- <text name="task_transition" data="Walk" /> -->
     <numeric name="agent_planner" data="2" />
     <numeric name="agent_horizon" data="0.5" />
     <numeric name="agent_timestep" data="0.015" />
@@ -13,7 +13,7 @@
 
   <default>
     <default class="mocap_site">
-      <site type="sphere" size="0.02" rgba="0 0 1 1" group="3"/>
+      <site type="sphere" size="0.05" rgba="0 0 1 1" group="3"/>
     </default>
   </default>
 
@@ -40,7 +40,7 @@
       <site name="mocap[pos_R_foot]" class="mocap_site"/>
     </body> -->
     <!-- ========== foot block ============ -->
-    <geom name="block" size="0.12 0.5 0.2" type="box" pos="-1 0 0" rgba="1 0 0 1" conaffinity='15' condim='6' solref='0.000002 1' solimp='0.99 0.999 0.000001' friction='3 0.005 0.0001'/>
+    <!-- <geom name="block" size="0.12 0.5 0.2" type="box" pos="-1 0 0" rgba="1 0 0 1" conaffinity='15' condim='6' solref='0.000002 1' solimp='0.99 0.999 0.000001' friction='3 0.005 0.0001'/> -->
   </worldbody>
 
   <sensor>
@@ -48,40 +48,45 @@
     <!-- <user name="ResidualName" dim="N" user="type weight lower upper cutoff" /> -->
     <!-- ========== USER SENSORS (MUST BE FIRST) ========== -->
     
-    <!-- Joint velocities: 10 dims (nv-6 for exo) -->
-    <user name="JointVel" dim="2" user="0 0.0 0.0 1.0 0.0" />
+    <!-- Joint velocities: 10 dims (nv-6 for exo, or just # joints which is 10. it's DoF - 6 because exo can translate and rotate freely in 3D space which gives those extra 6 DoF) -->
+    <user name="JointPos" dim="10" user="0 100.0 0.0 1.0 0.0" />
+    
+    <!-- <framepos name="trace0" objtype="body" objname="L_UL"/> -->
+    
+
+    <!-- <user name="JointVel" dim="10" user="0 0.3 0.0 1.0 0.0" /> -->
     
     <!-- Control: 6 dims (nu for exo) -->
-    <user name="Control" dim="6" user="0 0.0 0.0 1.0 0.0" />
+    <!-- <user name="Control" dim="6" user="0 0.0 0.0 1.0 0.0" /> -->
     
     <!-- Average position: 3 dims -->
-    <user name="Pos[avg]" dim="3" user="6 0.0 0.0 100.0 0.1" />
+    <!-- <user name="Pos[avg]" dim="3" user="6 0.0 0.0 100.0 0.1" /> -->
     
     <!-- Residual 3: Individual body positions: 6 dims (2 bodies × 3) -->
-    <user name="Pos[bodies]" dim="6" user="6 30.0 0.0 100.0 0.1" />
+    <!-- <user name="Pos[bodies]" dim="6" user="6 30.0 0.0 100.0 0.1" /> -->
     
     <!-- Residual 4: Body velocities: 6 dims (2 bodies × 3) -->
-    <user name="Vel[bodies]" dim="6" user="6 0.0 0.0 100.0 0.1" />
+    <!-- <user name="Vel[bodies]" dim="6" user="6 0.0 0.0 100.0 0.1" /> -->
     
     <!-- Individual body positions: 3 dims each -->
-    <user name="Pos[backpack]" dim="3" user="6 30.0 0.0 100.0 0.1" />
-    <user name="Pos[pos_L_HFE]" dim="3" user="6 30.0 0.0 100.0 0.1" />
+    <!-- <user name="Pos[backpack]" dim="3" user="6 30.0 0.0 100.0 0.1" /> -->
+    <!-- <user name="Pos[pos_L_HFE]" dim="3" user="6 30.0 0.0 100.0 0.1" /> -->
     
     <!-- Body velocities: 3 dims each -->
-    <user name="Vel[backpack]" dim="3" user="6 0.0 0.0 100.0 0.1" />
-    <user name="Vel[pos_L_HFE]" dim="3" user="6 0.0 0.0 100.0 0.1" />
+    <!-- <user name="Vel[backpack]" dim="3" user="6 0.0 0.0 100.0 0.1" /> -->
+    <!-- <user name="Vel[pos_L_HFE]" dim="3" user="6 0.0 0.0 100.0 0.1" /> -->
 
     <!-- Tracking positions (framepos sensors must exist) -->
-    <framepos name="tracking_pos[backpack]" objtype="body" objname="backpack" />
-    <framepos name="tracking_pos[pos_L_HFE]" objtype="site" objname="pos_L_HFE" />
+    <!-- <framepos name="tracking_pos[backpack]" objtype="body" objname="backpack" /> -->
+    <!-- <framepos name="tracking_pos[pos_L_HFE]" objtype="site" objname="tracking[pos_L_HFE]" /> -->
     <!-- <framepos name="tracking_pos[pos_R_HFE]" objtype="site" objname="pos_R_HFE" />
     <framepos name="tracking_pos[pos_L_KFE]" objtype="site" objname="pos_L_KFE" />
     <framepos name="tracking_pos[pos_R_KFE]" objtype="site" objname="pos_R_KFE" />
     <framepos name="tracking_pos[pos_L_foot]" objtype="site" objname="pos_L_foot" />
     <framepos name="tracking_pos[pos_R_foot]" objtype="site" objname="pos_R_foot" /> -->
 
-    <framelinvel name="tracking_linvel[backpack]" objtype="body" objname="backpack" />
-    <framelinvel name="tracking_linvel[pos_L_HFE]" objtype="site" objname="pos_L_HFE" />
+    <!-- <framelinvel name="tracking_linvel[backpack]" objtype="body" objname="backpack" /> -->
+    <!-- <framelinvel name="tracking_linvel[pos_L_HFE]" objtype="site" objname="tracking[pos_L_HFE]" /> -->
     <!-- <framelinvel name="tracking_linvel[pos_R_HFE]" objtype="site" objname="pos_R_HFE" />
     <framelinvel name="tracking_linvel[pos_L_KFE]" objtype="site" objname="pos_L_KFE" />
     <framelinvel name="tracking_linvel[pos_R_KFE]" objtype="site" objname="pos_R_KFE" />

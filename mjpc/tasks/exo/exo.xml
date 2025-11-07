@@ -56,7 +56,7 @@
 
       <!-- tracking site -->
       <default class="tracking_site">
-        <site type="sphere" size="0.027" rgba="1 0 0 1" group="4"/>
+        <site type="sphere" size="0.027" rgba="1 0 0 1" group="3"/>
       </default>
   </default>
 
@@ -69,7 +69,16 @@
       <material name="march_grey" rgba=".87 .89 .91 1"/>
       <material name="collision" rgba="1 0 0 1"/>
   </asset>
-        
+  
+    <!-- ========== NEW: Equality constraints for safety catcher ========== -->
+  <equality>
+    <!-- Weld the safety_catcher to world at its initial position -->
+    <!-- This prevents translation while allowing leg motion -->
+    <weld name="safety_weld" body1="world" body2="safety_catcher" 
+          anchor="-0.4 0.0 1.03" solref="0.01 1" solimp="0.9 0.95 0.001"/>
+  </equality>
+
+
   <actuator>
     <!-- gear param refers to the maximum possible output torque of the hardware -->
     <motor name="left_ankle_ie" gear="100" joint="left_ankle_ie" />
@@ -141,7 +150,7 @@
     <accelerometer name="acc_R_LL_imu" site="R_LL_imu" noise="1e-5" cutoff="157"/>
   </sensor>
 
-  <keyframe>
+  <!-- <keyframe> -->
     <!-- keyframe defining the homestance starting position of the exo -->
     <!-- <key name='home' qpos='0 0 1.01 0.9990482 0 0.0436194 0 0 0.1519 0.3164 0.2236 -0.0 0 0.1519 0.3164 0.2236 -0.0'/> -->
     <!-- <key name="laying_back_legs_bent" 
@@ -149,24 +158,40 @@
          mpos="0 0 0.15 0 0 0.15"
          time="0" /> -->
 
-     <key name="laying_back_legs_straight" 
-         qpos="0 0 0.15 0 0.7071068 0 0.7071068 0 0 0 0 0 0 0 0 0 0"
+     <!-- <key name="laying_back_legs_straight" 
+         qpos="0 0 0.15 0 0.7071068 0 0.7071068 0 0 0 0 0 0 0 0 0"
          mpos="0 0 0.15 0 0 0.15"
          time="0" />
-  </keyframe>
+  </keyframe> -->
+
+  <!-- <keyframe> -->
+    <!-- Home position now without free joint DOFs -->
+    <!-- <key name='home' qpos='0 0.1519 0.3164 0.2236 -0.0 0 0.1519 0.3164 0.2236 -0.0'/> -->
+    <!-- <key name='home' qpos='0 0 0 0 0 0 0 0 0 0'/> -->
+    
+    <!-- <key name="laying_back_legs_straight" 
+         qpos="0 0 0 0 0 0 0 0 0 0"
+         time="0" /> -->
+  <!-- </keyframe> -->
 
   <worldbody>
     <geom name='floor' size='0 0 .05' type='plane' material='grid' pos='0 0 0' conaffinity='15' condim='6' solref='0.000002 1' solimp='0.99 0.999 0.000001' friction='3 0.005 0.0001'/>
     <light name='spotlight' mode='targetbodycom' target='backpack' diffuse='.8 .8 .8' specular='0.3 0.3 0.3' pos='0 -20 4' cutoff='10'/>
     <!-- <geom name="block" size="0.12 0.18 0.25" type="box" pos="-1 0 0" rgba="1 0 0 1" conaffinity='15' condim='6' solref='0.000002 1' solimp='0.99 0.999 0.000001' friction='3 0.005 0.0001'/> -->
 
+    <!-- Safety catcher body at fixed position -->
     <body name="safety_catcher" pos="-0.4 0.0 1.03">
-      <inertial pos="0 0 0" mass="0.1" diaginertia="10 10 10"/>
+      <inertial pos="0 0 0" mass="100" diaginertia="100 100 100"/>
+      <geom name="safety_frame" type="box" size="0.15 0.15 0.02" 
+            rgba="0.5 0.5 0.5 0.3" mass="0" group="1"/>
+
+    <!-- <body name="safety_catcher" pos="-0.4 0.0 1.03">
+      <inertial pos="0 0 0" mass="0.1" diaginertia="10 10 10"/> -->
       
-      <joint name='safety_catch_free' type='free'/>
+      <!-- <joint name='safety_catch_free' type='free'/> -->
                       
       <body name="backpack" pos="0.00000 0.00000 0.28000">
-        <site name="tracking[backpack]" class="tracking_site" />
+        <!-- <site name="tracking[backpack]" class="tracking_site" /> -->
         <light name="top" pos="0.00000 0.00000 2.00000" mode="trackcom" />
         <camera name="diag" pos="3.00000 -2.50000 1.00000" xyaxes="1 1 0 0 1 2" mode="track" />
         <camera name="right" pos="0.00000 -3.00000 1.00000" xyaxes="1 0 0 0 1 2" mode="track" />
@@ -192,7 +217,7 @@
             <joint name="left_hip_fe" axis="0 -1 0" range="-20 115" limited="true" class="rotational_joint" />
             <site name="tor_L_HFE" size="0.01" pos="0.00000 0.00000 0.00000" />
             <site name="pos_L_HFE" size="0.01" pos="0.00000 0.00000 0.00000" />
-            <site name="tracking[pos_L_HFE]" class="tracking_site" />
+            <!-- <site name="tracking[pos_L_HFE]" class="tracking_site" /> -->
             <site name="L_UL_imu" size="0.01" pos="-0.0424275 0.0294287 -0.2288773" />
 
             <geom name="L_UpperLeg" type="capsule" fromto="0 -0.04 0 0 -0.04 -0.47" size="0.08" material="march_grey" class="exoskeleton"/>
@@ -230,6 +255,7 @@
                         <geom name="L_foot_ellipsoid" type="box" size="0.1665 0.071 0.06" pos="0.21 0.00000 -0.054" euler="0 -3.0 0" material="march_grey" class="L_collision" />
                         <geom name="L_Foot" type="box" size="0.16 0.07 0.05" pos="0.21 0.00000 -0.054" euler="0 -3.0 0" material="march_grey" class="exoskeleton"/>
                         
+                        <!-- === pressure soles === -->
                         <site name="sp0" pos="0.07000 -0.03500 -0.11200" type="sphere" size=".01" group="10" />
                         <site name="sp1" pos="0.07000 0.03500 -0.11200" type="sphere" size=".01" group="10" />
                         <site name="sp2" pos="0.27000 -0.03500 -0.10500" type="sphere" size=".01" group="10" />
@@ -305,6 +331,7 @@
                   <site name="front_foot_center" pos="0.3765 0.0 0.0" type="sphere" size="0.02" group="10" rgba="255 0 0 1.0"/>
                   <!-- front foot center -->
                   
+                  <!-- === pressure soles === -->
                   <site name="sp4" pos="0.07000 -0.03500 -0.11200" type="sphere" size=".01" group="10" />
                   <site name="sp5" pos="0.07000 0.03500 -0.11200" type="sphere" size=".01" group="10" />
                   <site name="sp6" pos="0.27000 -0.03500 -0.10500" type="sphere" size=".01" group="10" />
@@ -322,6 +349,13 @@
         </body>
 
       </body>
+
+      <!-- <joint name="safety_catch_slider_x" type="slide" axis="1 0 0" range="-10 10" pos="0 0 0"/>
+      <joint name="safety_catch_slider_y" type="slide" axis="0 1 0" range="-10 10" pos="0 0 0"/>
+      <joint name="safety_catch_slider_z" type="slide" axis="0 0 1" range="-10 10" pos="0 0 0"/>
+      <joint name="safety_catch_hinge_x" type="hinge" axis="1 0 0" range="-180 180" pos="0 0 0"/>
+      <joint name="safety_catch_hinge_y" type="hinge" axis="0 1 0" range="-180 180" pos="0 0 0"/>
+      <joint name="safety_catch_hinge_z" type="hinge" axis="0 0 1" range="-180 180" pos="0 0 0"/> -->
     </body>
   </worldbody>
 </mujoco>

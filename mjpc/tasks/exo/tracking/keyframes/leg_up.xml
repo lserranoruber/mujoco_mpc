@@ -3,8 +3,7 @@
     <!-- Start from home position -->
     <!-- qpos= x y z quaternion(i,j,k,w)  -->
     <key name="walk_1" 
-         qpos="0 0 0.15 0 0.7071068 0 0.7071068 0 0 0 0 0 0 0 0 0 0"
-         mpos="0 0 0.15 0 0 0.15"
+         qpos="0 0 0 0 0  0 0 0 0 0"
          time="0" />
     
     <!-- <key name="walk_2" 
@@ -19,10 +18,26 @@
          qpos="0 0 1.01 0.9990482 0 0.0436194 0 0 0.1519 0.3164 0.2236 -0.0 0 1.7227 0.3164 0.2236 -0.0"
          time="1.0" /> -->
     
-    <key name="walk_2" 
-         qpos="0 0 0.15 0 0.7071068 0 0.7071068 0 0 0 0 0 0 0 1.7 0 0 "
-         mpos="0 0 0.15 0 0 0.15"
-         />
+    <!-- Left hip flexes to 1 rad (~57°) -->
+    <key name="left_hip_flex" 
+         qpos="0 1 0 0 0   0 0 0 0 0"
+         time="2" />
+    
+    <!-- Left knee flexes to 1 rad (~57°) -->
+    <key name="left_knee_flex" 
+         qpos="0 1 1 0 0   0 0 0 0 0"
+         time="3" />
+    
+    <!-- Right hip flexes to 1 rad (~57°) -->
+    <key name="left_knee_unflex" 
+         qpos="0 1 0 0 0   0 0 0 0 0"
+         time="4" />
+    
+    <!-- Right knee flexes to 1 rad (~57°) -->
+    <key name="left_hip_unflex" 
+         qpos="0 0 0 0 0   0 0 0 0 0"
+         time="5" />
+    
 
   </keyframe>
 </mujoco>
