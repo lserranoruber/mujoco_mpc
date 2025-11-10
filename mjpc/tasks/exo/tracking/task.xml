@@ -94,7 +94,7 @@
     <framelinvel name="tracking_linvel[pos_R_foot]" objtype="site" objname="pos_R_foot" /> -->
   </sensor>
 
-  <include file="./keyframes/leg_up.xml" />
+  <include file="./keyframes/lfsw_rfst_keyframes.xml" />
   <include file="../exo.xml" />
 
 </mujoco>
