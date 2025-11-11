@@ -1,4 +1,8 @@
 <h1>
+  This is a copy of the MuJoCo MjPC repo.
+</h1>
+
+<h1>
   <a href="#"><img alt="MuJoCo MPC" src="docs/assets/banner.png" width="100%"></a>
 </h1>
 
